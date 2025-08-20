@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Đề Thi Cuối Học Kì 1 - Toán 6</title>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6; margin: 0; padding: 0; background: #f8f9fa; color: #212529;
+        }
+        .container {
+            max-width: 800px; margin: 20px auto; background: #fff; padding: 30px; border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,.1);
+        }
+        .header, .exam-title { text-align: center; }
+        .header h1 { font-size: 1em; font-weight: bold; margin: 0; }
+        .exam-title h2 { font-size: 1.4em; margin: 5px 0; color: #0056b3; }
+        .exam-title h3 { font-size: 1.1em; font-weight: normal; margin-top: 0; }
+        .section-title { font-size: 1.6em; color: #d9534f; border-bottom: 2px solid #dee2e6; padding-bottom: 10px; margin-top: 40px; }
+        .question { margin-bottom: 25px; }
+        .question-text { font-weight: bold; margin-bottom: 10px; }
+        .options { list-style: none; padding-left: 0; }
+        .options li { padding: 6px 8px; display: flex; align-items: flex-start; border-radius: 6px; }
+        .options li:hover { background: #f6f7f9; }
+        .options input[type="radio"] { margin-right: 8px; transform: translateY(2px); }
+        .options li span { margin-right: 10px; font-weight: bold; }
+        .image-placeholder {
+            text-align: center; font-style: italic; color: #6c757d; border: 1px dashed #ced4da;
+            padding: 20px; margin: 15px 0; border-radius: 4px;
+        }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #dee2e6; padding: 10px; text-align: center; }
+        th { background: #f2f2f2; }
+        hr { border: 0; height: 1px; background: #dee2e6; margin: 40px 0; }
+
+        /* Top bar */
+        .topbar {
+            position: sticky; top: 0; z-index: 5; background: #0d6efd; color: #fff; padding: 10px 16px;
+            display: flex; align-items: center; justify-content: space-between; border-radius: 0 0 10px 10px;
+        }
+        .topbar .timer { font-weight: 700; font-size: 1.1em; }
+        .topbar .right { display: flex; gap: 8px; align-items: center; }
+        .btn {
+            border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
+        }
+        .btn-primary { background: #ffc107; color: #222; }
+        .btn-danger { background: #dc3545; color: #fff; }
+        .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+        /* Overlay lock (before open time) */
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 9999;
+        }
+        .overlay .box {
+            background: #fff; width: min(92vw, 540px); border-radius: 12px; padding: 24px; text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,.2);
+        }
+        .overlay h2 { margin: 0 0 8px; }
+        .muted { color: #6c757d; font-size: .95em; }
+
+        /* Start screen (after open, before start) */
+        .startbox {
+            background: #fff3cd; border: 1px solid #ffe69c; padding: 14px; border-radius: 8px; margin-bottom: 16px;
+        }
+
+        /* Essay inputs */
+        textarea, input[type="text"] {
+            width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #ced4da; font-size: 1em;
+        }
+        textarea { min-height: 90px; resize: vertical; }
+
+        .submitted-banner {
+            padding: 12px; border-radius: 8px; background: #eaf7ea; color: #0a7a0a; border: 1px solid #bfe3bf; margin-bottom: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOCK OVERLAY -->
+    <div id="lockOverlay" class="overlay">
+        <div class="box">
+            <h2>Đề thi chưa mở</h2>
+            <p class="muted">Thời gian mở: <strong id="openAtText"></strong></p>
+            <p>Đếm ngược: <strong id="openCountdown">--:--:--</strong></p>
+            <p class="muted">Trước thời điểm này, không thể truy cập đề.</p>
+        </div>
+    </div>
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+        <div class="timer">⏳ Còn lại: <span id="timeLeft">80:00</span></div>
+        <div class="right">
+            <button id="saveBtn" class="btn btn-primary" type="button">Lưu</button>
+            <button id="submitBtn" class="btn btn-danger" type="button">Nộp bài</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="submittedBanner" class="submitted-banner" style="display:none;">
+            ✅ Bài đã nộp lúc: <span id="submittedAt"></span>. Bạn không thể chỉnh sửa nữa.
+        </div>
+
+        <div id="preStartBox" class="startbox" style="display:none;">
+            <strong>Đề đã mở.</strong> Bấm <em>Bắt đầu thi</em> để kích hoạt thời gian 80 phút.
+            <div style="margin-top:10px;">
+                <button id="startBtn" class="btn btn-primary" type="button">Bắt đầu thi</button>
+            </div>
+        </div>
+
+        <div class="header">
+            <h1>PHÒNG GIÁO DỤC VÀ ĐÀO TẠO HUYỆN KỲ ANH</h1>
+        </div>
+        <hr>
+
+        <div class="exam-title">
+            <h2>ĐỀ KIỂM TRA CUỐI HỌC KÌ I, NĂM HỌC 2024 - 2025</h2>
+            <h3>MÔN: TOÁN 6</h3>
+            <p><em>Thời gian làm bài: <strong>80 phút</strong> (không kể giao đề)</em></p>
+        </div>
+
+        <!-- I. TRẮC NGHIỆM -->
+        <h2 class="section-title">I. TRẮC NGHIỆM</h2>
+        <i>Chọn chữ cái đứng trước đáp án đúng rồi ghi vào phần bài làm</i>
+
+        <form id="examForm" autocomplete="off">
+        <div class="question" id="cau1">
+            <p class="question-text">Câu 1. Trong các số sau số nào là bội của 8?</p>
+            <ul class="options">
+                <li><label><input type="radio" name="cau1" value="A"> <span>A.</span> 4</label></li>
+                <li><label><input type="radio" name="cau1" value="B"> <span>B.</span> -4</label></li>
+                <li><label><input type="radio" name="cau1" value="C"> <span>C.</span> 1</label></li>
+                <li><label><input type="radio" name="cau1" value="D"> <span>D.</span> -16</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau2">
+            <p class="question-text">Câu 2. Kết quả của phép tính \((-5) \cdot 20\) bằng:</p>
+            <ul class="options">
+                <li><label><input type="radio" name="cau2" value="A"> <span>A.</span> -100</label></li>
+                <li><label><input type="radio" name="cau2" value="B"> <span>B.</span> 100</label></li>
+                <li><label><input type="radio" name="cau2" value="C"> <span>C.</span> -15</label></li>
+                <li><label><input type="radio" name="cau2" value="D"> <span>D.</span> 15</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau3">
+            <p class="question-text">Câu 3. Số nào sau đây chia hết cho 5 mà không chia hết cho 2?</p>
+            <ul class="options">
+                <li><label><input type="radio" name="cau3" value="A"> <span>A.</span> 124</label></li>
+                <li><label><input type="radio" name="cau3" value="B"> <span>B.</span> 320</label></li>
+                <li><label><input type="radio" name="cau3" value="C"> <span>C.</span> 635</label></li>
+                <li><label><input type="radio" name="cau3" value="D"> <span>D.</span> 799</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau4">
+            <p class="question-text">Câu 4. Chất nào ở bảng sau có nhiệt độ đông đặc thấp nhất?</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Chất</th>
+                        <th>Thủy ngân</th>
+                        <th>Rượu</th>
+                        <th>Băng phiến</th>
+                        <th>Nước</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Nhiệt độ đông đặc (\(^{\circ}C\))</strong></td>
+                        <td>-39</td>
+                        <td>-114</td>
+                        <td>80</td>
+                        <td>0</td>
+                    </tr>
+                </tbody>
+            </table>
+            <ul class="options">
+                <li><label><input type="radio" name="cau4" value="A"> <span>A.</span> Thủy ngân</label></li>
+                <li><label><input type="radio" name="cau4" value="B"> <span>B.</span> Rượu</label></li>
+                <li><label><input type="radio" name="cau4" value="C"> <span>C.</span> Băng phiến</label></li>
+                <li><label><input type="radio" name="cau4" value="D"> <span>D.</span> Nước</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau5">
+            <p class="question-text">Câu 5. Số đối của 5 là:</p>
+            <ul class="options">
+                <li><label><input type="radio" name="cau5" value="A"> <span>A.</span> 5</label></li>
+                <li><label><input type="radio" name="cau5" value="B"> <span>B.</span> -3</label></li>
+                <li><label><input type="radio" name="cau5" value="C"> <span>C.</span> -5</label></li>
+                <li><label><input type="radio" name="cau5" value="D"> <span>D.</span> 4</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau6">
+            <p class="question-text">Câu 6. Tập hợp \(P=\{x\in\mathbb{Z} | -5\le x<4\}\) được viết dưới dạng liệt kê các phần tử là:</p>
+            <ul class="options">
+                <li><label><input type="radio" name="cau6" value="A"> <span>A.</span> \(P=\{-5;-4;-3;-2;-1;0;1;2;3\}\)</label></li>
+                <li><label><input type="radio" name="cau6" value="B"> <span>B.</span> \(P=\{-5;-4;-3;-2;-1;1;2;3\}\)</label></li>
+                <li><label><input type="radio" name="cau6" value="C"> <span>C.</span> \(P=\{-5,-4,-3,-2,-1,0,1,2,3\}\)</label></li>
+                <li><label><input type="radio" name="cau6" value="D"> <span>D.</span> \(P=\{-5;-4;-3.-2;-1;0;1;2\}\)</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau7">
+            <p class="question-text">Câu 7. Các điểm D và A ở hình sau đây biểu diễn các số nguyên nào?</p>
+            <div class="image-placeholder">[Hình ảnh: Trục số với điểm D tại -4 và điểm A tại 4]</div>
+            <ul class="options">
+                <li><label><input type="radio" name="cau7" value="A"> <span>A.</span> 5 và -3</label></li>
+                <li><label><input type="radio" name="cau7" value="B"> <span>B.</span> -3 và -5</label></li>
+                <li><label><input type="radio" name="cau7" value="C"> <span>C.</span> -5 và 3</label></li>
+                <li><label><input type="radio" name="cau7" value="D"> <span>D.</span> 5 và 3</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau8">
+            <p class="question-text">Câu 8. Tập hợp tất cả các ước số nguyên của 5 là:</p>
+            <ul class="options">
+                <li><label><input type="radio" name="cau8" value="A"> <span>A.</span> \(U(5)=\{1;5\}\)</label></li>
+                <li><label><input type="radio" name="cau8" value="B"> <span>B.</span> \(U(5)=\{-5;-1;0;1;5\}\)</label></li>
+                <li><label><input type="radio" name="cau8" value="C"> <span>C.</span> \(U'(5)=\{-1;-5\}\)</label></li>
+                <li><label><input type="radio" name="cau8" value="D"> <span>D.</span> \(U(5)=\{-5;-1;1;5\}\)</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau9">
+            <p class="question-text">Câu 9. Cho hình vẽ dưới đây. Khẳng định nào sau đây là đúng?</p>
+            <div class="image-placeholder">[Hình ảnh: Lục giác đều MNPQRS tâm O]</div>
+            <ul class="options">
+                <li><label><input type="radio" name="cau9" value="A"> <span>A.</span> OPQ là tam giác đều.</label></li>
+                <li><label><input type="radio" name="cau9" value="B"> <span>B.</span> MNPQ là hình lục giác đều.</label></li>
+                <li><label><input type="radio" name="cau9" value="C"> <span>C.</span> NPOM là hình thang cân.</label></li>
+                <li><label><input type="radio" name="cau9" value="D"> <span>D.</span> MORS là hình bình hành.</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau10">
+            <p class="question-text">Câu 10. Hình thoi ABCD có độ dài hai đường chéo \(AC = 9\) cm và \(BD = 10\) cm. Diện tích hình thoi ABCD là:</p>
+            <ul class="options">
+                <li><label><input type="radio" name="cau10" value="A"> <span>A.</span> \(19 \, cm^{2}\)</label></li>
+                <li><label><input type="radio" name="cau10" value="B"> <span>B.</span> \(45 \, cm^{2}\)</label></li>
+                <li><label><input type="radio" name="cau10" value="C"> <span>C.</span> \(180 \, cm^{2}\)</label></li>
+                <li><label><input type="radio" name="cau10" value="D"> <span>D.</span> \(90 \, cm^{2}\)</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau11">
+            <p class="question-text">Câu 11. Trong các hình biển báo giao thông sau, hình nào có trục đối xứng?</p>
+            <div class="image-placeholder">[Hình ảnh: 4 biển báo giao thông]</div>
+            <ul class="options">
+                <li><label><input type="radio" name="cau11" value="A"> <span>A.</span> Hình 1, hình 4</label></li>
+                <li><label><input type="radio" name="cau11" value="B"> <span>B.</span> Hình 1, hình 3</label></li>
+                <li><label><input type="radio" name="cau11" value="C"> <span>C.</span> Hình 2, hình 3</label></li>
+                <li><label><input type="radio" name="cau11" value="D"> <span>D.</span> Hình 2, hình 4</label></li>
+            </ul>
+        </div>
+
+        <div class="question" id="cau12">
+            <p class="question-text">Câu 12. Trong các logo của các hãng xe sau, hình có tâm đối xứng là:</p>
+            <div class="image-placeholder">[Hình ảnh: 4 logo hãng xe]</div>
+            <ul class="options">
+                <li><label><input type="radio" name="cau12" value="A"> <span>A.</span> Hình a</label></li>
+                <li><label><input type="radio" name="cau12" value="B"> <span>B.</span> Hình b</label></li>
+                <li><label><input type="radio" name="cau12" value="C"> <span>C.</span> Hình c</label></li>
+                <li><label><input type="radio" name="cau12" value="D"> <span>D.</span> Hình d</label></li>
+            </ul>
+        </div>
+
+        <!-- II. TỰ LUẬN -->
+        <h2 class="section-title">II. TỰ LUẬN</h2>
+
+        <div class="question" id="cau13">
+            <p class="question-text">Câu 13. Thực hiện phép tính (tính nhanh nếu có thể):</p>
+            <ul class="options">
+                <li><span>a)</span> \((-127)+27\)</li>
+                <textarea name="cau13a" placeholder="Đáp án a)"></textarea>
+                <li><span>b)</span> \((-37)\cdot15+15\cdot(-63)\)</li>
+                <textarea name="cau13b" placeholder="Đáp án b)"></textarea>
+                <li><span>c)</span> \((-2025)-12+2025+52\)</li>
+                <textarea name="cau13c" placeholder="Đáp án c)"></textarea>
+            </ul>
+        </div>
+
+        <div class="question" id="cau14">
+            <p class="question-text">Câu 14. Tìm số nguyên x biết:</p>
+            <ul class="options">
+                <li><span>a)</span> \(6x+10=-2\)</li>
+                <textarea name="cau14a" placeholder="x = ? (a)"></textarea>
+                <li><span>b)</span> \(42-(3x-7)=(-2)^{3}\)</li>
+                <textarea name="cau14b" placeholder="x = ? (b)"></textarea>
+            </ul>
+        </div>
+
+        <div class="question" id="cau15">
+            <p class="question-text">Câu 15. Chia quà thưởng (80 vở, 64 giấy KT, 72 bút) thành nhiều phần như nhau. Nhiều nhất được bao nhiêu phần? Mỗi phần có gì?</p>
+            <textarea name="cau15" placeholder="Trình bày cách làm và kết quả"></textarea>
+        </div>
+
+        <div class="question" id="cau16">
+            <p class="question-text">Câu 16. Mảnh vườn hình chữ nhật 24m x 15m.</p>
+            <ul class="options">
+                <li><span>a)</span> Tính chu vi.</li>
+                <textarea name="cau16a" placeholder="Chu vi = ? m"></textarea>
+                <li><span>b)</span> Cứ \(5m^{2}\) trồng 1 cây quất (30.000đ/cây). Tính số tiền cần.</li>
+                <textarea name="cau16b" placeholder="Số tiền = ? đồng"></textarea>
+            </ul>
+        </div>
+
+        <div class="question" id="cau17">
+            <p class="question-text">Câu 17.</p>
+            <ul class="options">
+                <li><span>a)</span> \(A=1+3+3^{2}+...+3^{2025}\). Tìm số dư khi chia A cho 13.</li>
+                <textarea name="cau17a" placeholder="Số dư = ?"></textarea>
+                <li><span>b)</span> Tìm số nguyên x sao cho: \(3x+4\) chia hết cho \(x-3\).</li>
+                <textarea name="cau17b" placeholder="Giá trị x"></textarea>
+            </ul>
+        </div>
+        </form>
+
+        <hr>
+        <p style="text-align: center; font-weight: bold;">--- HẾT ---</p>
+    </div>
+
+<script>
+(() => {
+    // ====== Cấu hình ======
+    const EXAM_ID = "toan6-hk1-2024-2025";
+    const DURATION_MIN = 80; // 80 phút
+    const STORAGE = (k) => `${EXAM_ID}:${k}`;
+    const $ = (q) => document.querySelector(q);
+
+    const els = {
+        lockOverlay: $("#lockOverlay"),
+        openAtText: $("#openAtText"),
+        openCountdown: $("#openCountdown"),
+        preStartBox: $("#preStartBox"),
+        startBtn: $("#startBtn"),
+        timeLeft: $("#timeLeft"),
+        saveBtn: $("#saveBtn"),
+        submitBtn: $("#submitBtn"),
+        form: $("#examForm"),
+        submittedBanner: $("#submittedBanner"),
+        submittedAt: $("#submittedAt")
+    };
+
+    // ====== Utils ======
+    const pad = (n) => n.toString().padStart(2, "0");
+
+    function formatDateTime(dt) {
+        // dd/mm/yyyy hh:mm
+        const d = new Date(dt);
+        return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getOrInitOpenAt() {
+        let t = localStorage.getItem(STORAGE("openAt"));
+        if (t) return Number(t);
+
+        const now = new Date();
+        // "9h sáng mai" theo giờ máy
+        const openAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0, 0);
+        localStorage.setItem(STORAGE("openAt"), openAt.getTime());
+        return openAt.getTime();
+    }
+
+    function secondsLeft(targetMs) {
+        return Math.max(0, Math.floor((targetMs - Date.now())/1000));
+    }
+
+    function setInputsDisabled(disabled=true) {
+        els.form.querySelectorAll("input, textarea, button").forEach(el => {
+            if (el === els.saveBtn || el === els.submitBtn) return; // top buttons
+            el.disabled = disabled;
+        });
+        els.saveBtn.disabled = disabled;
+        els.submitBtn.disabled = disabled;
+    }
+
+    // ====== Lưu / Phục hồi đáp án ======
+    function collectAnswers() {
+        const answers = {};
+        // radio
+        const radioNames = new Set(Array.from(els.form.querySelectorAll('input[type="radio"]')).map(r => r.name));
+        radioNames.forEach(name => {
+            const chosen = els.form.querySelector(`input[name="${name}"]:checked`);
+            answers[name] = chosen ? chosen.value : "";
+        });
+        // textarea + text
+        els.form.querySelectorAll('textarea, input[type="text"]').forEach(inp => {
+            answers[inp.name] = inp.value || "";
+        });
+        return answers;
+    }
+
+    function restoreAnswers() {
+        const raw = localStorage.getItem(STORAGE("answers"));
+        if (!raw) return;
+        const answers = JSON.parse(raw);
+        Object.entries(answers).forEach(([name, val]) => {
+            const radios = els.form.querySelectorAll(`input[name="${name}"]`);
+            if (radios.length) {
+                radios.forEach(r => r.checked = (r.value === val));
+            } else {
+                const inp = els.form.querySelector(`[name="${name}"]`);
+                if (inp) inp.value = val;
+            }
+        });
+    }
+
+    function saveAnswers() {
+        const answers = collectAnswers();
+        localStorage.setItem(STORAGE("answers"), JSON.stringify(answers));
+    }
+
+    // ====== Nộp bài ======
+    function doSubmit(auto=false) {
+        const submittedAt = Date.now();
+        const startedAt = Number(localStorage.getItem(STORAGE("startedAt"))) || submittedAt;
+        const endsAt = Number(localStorage.getItem(STORAGE("endsAt"))) || submittedAt;
+        const durationSpentSec = Math.max(0, Math.floor((submittedAt - startedAt)/1000));
+
+        // Chốt đáp án
+        saveAnswers();
+        const answers = JSON.parse(localStorage.getItem(STORAGE("answers")) || "{}");
+
+        const payload = {
+            examId: EXAM_ID,
+            startedAt, endsAt, submittedAt, durationSpentSec,
+            autoSubmitted: !!auto,
+            answers
+        };
+
+        // Ghi tình trạng đã nộp
+        localStorage.setItem(STORAGE("submittedAt"), String(submittedAt));
+
+        // Khóa input + hiển thị banner
+        setInputsDisabled(true);
+        els.submittedBanner.style.display = "block";
+        els.submittedAt.textContent = formatDateTime(submittedAt);
+
+        // Tải file kết quả (JSON)
+        try {
+            const blob = new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"});
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `${EXAM_ID}-nopbai-${new Date(submittedAt).toISOString().replace(/[:.]/g,'-')}.json`;
+            document.body.appendChild(a);
+            a.click();
+            URL.revokeObjectURL(a.href);
+            a.remove();
+        } catch(e) {
+            console.error(e);
+        }
+    }
+
+    // ====== Đồng hồ đếm ngược ======
+    let tickTimer = null;
+    function startTicking() {
+        if (tickTimer) clearInterval(tickTimer);
+        tickTimer = setInterval(() => {
+            const endsAt = Number(localStorage.getItem(STORAGE("endsAt")) || 0);
+            if (!endsAt) {
+                els.timeLeft.textContent = "80:00";
+                return;
+            }
+            const s = secondsLeft(endsAt);
+            const mm = Math.floor(s/60);
+            const ss = s % 60;
+            els.timeLeft.textContent = `${pad(mm)}:${pad(ss)}`;
+
+            if (s <= 0) {
+                clearInterval(tickTimer);
+                // nếu chưa nộp thì auto nộp
+                const submittedAt = localStorage.getItem(STORAGE("submittedAt"));
+                if (!submittedAt) doSubmit(true);
+            }
+        }, 500);
+    }
+
+    // ====== Khởi tạo ======
+    function initBeforeOpen() {
+        const openAt = getOrInitOpenAt();
+        els.openAtText.textContent = formatDateTime(openAt);
+
+        function updateCountdown() {
+            const s = secondsLeft(openAt);
+            const hh = Math.floor(s/3600);
+            const mm = Math.floor((s%3600)/60);
+            const ss = s % 60;
+            els.openCountdown.textContent = `${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+
+            // Chỉ cho vào khi CHƯA bắt đầu và đã qua openAt
+            const startedAt = localStorage.getItem(STORAGE("startedAt"));
+            if (Date.now() >= openAt && !startedAt) {
+                els.lockOverlay.style.display = "none";
+                els.preStartBox.style.display = "block";
+                clearInterval(lockInt);
+            }
+        }
+
+        // Nếu đã bắt đầu trước đó -> bỏ overlay luôn (không chặn tiếp)
+        const startedAt = localStorage.getItem(STORAGE("startedAt"));
+        if (!startedAt && Date.now() < openAt) {
+            els.lockOverlay.style.display = "flex";
+            updateCountdown();
+            var lockInt = setInterval(updateCountdown, 500);
+        } else {
+            els.lockOverlay.style.display = "none";
+        }
+    }
+
+    function initResumeOrStart() {
+        const submittedAt = localStorage.getItem(STORAGE("submittedAt"));
+        if (submittedAt) {
+            // Đã nộp
+            setInputsDisabled(true);
+            els.submittedBanner.style.display = "block";
+            els.submittedAt.textContent = formatDateTime(Number(submittedAt));
+        }
+
+        const startedAt = Number(localStorage.getItem(STORAGE("startedAt")) || 0);
+        const endsAt = Number(localStorage.getItem(STORAGE("endsAt")) || 0);
+
+        // Phục hồi đáp án
+        restoreAnswers();
+
+        if (startedAt && endsAt) {
+            // Đang thi dở -> tiếp tục
+            els.preStartBox.style.display = "none";
+            startTicking();
+
+            // nếu quá giờ mà chưa nộp -> auto nộp ngay
+            if (!submittedAt && Date.now() >= endsAt) {
+                doSubmit(true);
+            }
+        } else {
+            // Chưa bấm bắt đầu
+            // preStartBox sẽ hiển thị nếu đã qua giờ mở trong initBeforeOpen()
+        }
+    }
+
+    // ====== Sự kiện ======
+    els.startBtn?.addEventListener("click", () => {
+        const openAt = getOrInitOpenAt();
+        if (Date.now() < openAt) return; // phòng ngừa
+
+        const startedAt = Date.now();
+        const endsAt = startedAt + DURATION_MIN * 60 * 1000;
+        localStorage.setItem(STORAGE("startedAt"), String(startedAt));
+        localStorage.setItem(STORAGE("endsAt"), String(endsAt));
+        els.preStartBox.style.display = "none";
+        startTicking();
+    });
+
+    els.saveBtn.addEventListener("click", () => {
+        saveAnswers();
+        els.saveBtn.textContent = "Đã lưu ✓";
+        setTimeout(() => els.saveBtn.textContent = "Lưu", 1000);
+    });
+
+    els.submitBtn.addEventListener("click", () => {
+        if (confirm("Xác nhận nộp bài? Sau khi nộp không thể chỉnh sửa.")) {
+            doSubmit(false);
+        }
+    });
+
+    // Tự lưu mỗi khi nhập
+    els.form.addEventListener("input", (e) => {
+        saveAnswers();
+    });
+    els.form.addEventListener("change", (e) => {
+        saveAnswers();
+    });
+
+    // Cảnh báo nếu tắt trang khi chưa nộp (tùy chọn)
+    window.addEventListener("beforeunload", (e) => {
+        const submittedAt = localStorage.getItem(STORAGE("submittedAt"));
+        const startedAt = localStorage.getItem(STORAGE("startedAt"));
+        if (startedAt && !submittedAt) {
+            e.preventDefault();
+            e.returnValue = "";
+        }
+    });
+
+    // ====== Run ======
+    initBeforeOpen();
+    initResumeOrStart();
+    startTicking(); // luôn cập nhật UI timer
+})();
+</script>
+</body>
+</html>
